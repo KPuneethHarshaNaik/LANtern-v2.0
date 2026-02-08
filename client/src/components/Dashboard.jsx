@@ -1,8 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import Dock from './ui/Dock';
-import { GlobalSpotlight } from './ui/MagicBento';
 import './ui/MagicBento.css';
 import Home from './sections/Home';
 import Community from './sections/Community';
@@ -29,7 +28,6 @@ const navItems = [
 export default function Dashboard() {
   const { activeSection, user, isHost, isConnected, logout, dispatch } = useApp();
   const Section = sections[activeSection] || Home;
-  const dashRef = useRef(null);
   const [networkUrl, setNetworkUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -92,8 +90,7 @@ export default function Dashboard() {
       </header>
 
       {/* Main content */}
-      <main className="dashboard__main bento-section" ref={dashRef}>
-        <GlobalSpotlight containerRef={dashRef} glowColor="168, 85, 247" />
+      <main className="dashboard__main bento-section">
         <AnimatePresence mode="wait">
           <motion.div key={activeSection} className="dashboard__content" variants={pageVariants} initial="initial" animate="animate" exit="exit">
             <Section />

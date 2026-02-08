@@ -66,10 +66,13 @@ export default function Files() {
           <motion.div className="files__progress" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
             <div className="files__progress-info">
               <span>📤 {uploadProgress.name}</span>
-              <span>{uploadProgress.progress}%</span>
+              <div className="files__progress-stats">
+                {uploadProgress.speed && <span className="files__progress-speed">⚡ {uploadProgress.speed}</span>}
+                <span>{uploadProgress.phase === 'encrypting' ? '🔒 Encrypting...' : `${uploadProgress.progress}%`}</span>
+              </div>
             </div>
             <div className="files__progress-bar">
-              <motion.div className="files__progress-fill" animate={{ width: `${uploadProgress.progress}%` }} />
+              <motion.div className="files__progress-fill" animate={{ width: `${uploadProgress.phase === 'encrypting' ? 0 : uploadProgress.progress}%` }} />
             </div>
           </motion.div>
         )}

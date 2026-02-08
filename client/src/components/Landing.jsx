@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import MagnetLines from './ui/MagnetLines';
 
@@ -12,6 +12,7 @@ export default function Landing() {
   const [joining, setJoining] = useState(false);
   const [networkUrl, setNetworkUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [discoveredSession, setDiscoveredSession] = useState(null);
 
   useEffect(() => {
     fetch('/api/network-info')
@@ -20,6 +21,20 @@ export default function Landing() {
         if (data.addresses?.length > 0) setNetworkUrl(data.addresses[0]);
       })
       .catch(() => {});
+
+    // Poll for active sessions
+    const checkSession = () => {
+      fetch('/api/discover')
+        .then(r => r.json())
+        .then(data => {
+          if (data.hasSession) setDiscoveredSession(data);
+          else setDiscoveredSession(null);
+        })
+        .catch(() => setDiscoveredSession(null));
+    };
+    checkSession();
+    const interval = setInterval(checkSession, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleSubmit = async (e) => {
@@ -58,6 +73,22 @@ export default function Landing() {
             <span className="landing__toggle-icon">👑</span> Host
           </button>
         </div>
+
+        {/* Discovered session */}
+        <AnimatePresence>
+          {discoveredSession && !isHost && (
+            <motion.div className="landing__discovered" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}>
+              <div className="landing__discovered-card">
+                <div className="landing__discovered-pulse" />
+                <div className="landing__discovered-info">
+                  <span className="landing__discovered-label">🔍 Active Session Found</span>
+                  <span className="landing__discovered-host">Hosted by <strong>{discoveredSession.name}</strong></span>
+                  <span className="landing__discovered-users">👥 {discoveredSession.userCount} connected</span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Form */}
         <form className="landing__form" onSubmit={handleSubmit}>

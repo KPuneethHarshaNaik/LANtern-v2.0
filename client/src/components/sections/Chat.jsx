@@ -1,6 +1,34 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
+
+function CountdownTimer({ expiresAt }) {
+  const [seconds, setSeconds] = useState(() => {
+    const remaining = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000));
+    return remaining;
+  });
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (remaining <= 0) clearInterval(interval);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [expiresAt]);
+
+  const pct = Math.min(100, (seconds / 60) * 100);
+  const isUrgent = seconds <= 10;
+
+  return (
+    <div className={`chat__countdown ${isUrgent ? 'chat__countdown--urgent' : ''}`}>
+      <div className="chat__countdown-bar">
+        <div className="chat__countdown-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="chat__countdown-text">💣 {seconds}s</span>
+    </div>
+  );
+}
 
 export default function Chat() {
   const { chatMessages, user, sendChat, decryptText } = useApp();
@@ -48,10 +76,13 @@ export default function Chat() {
             {chatMessages.map((msg) => {
               const isMe = msg.userId === user?.id;
               return (
-                <motion.div key={msg.id} className={`chat__bubble ${isMe ? 'chat__bubble--me' : 'chat__bubble--other'}`} initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.2 }} layout>
+                <motion.div key={msg.id} className={`chat__bubble ${isMe ? 'chat__bubble--me' : 'chat__bubble--other'}`} initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.8, filter: 'blur(8px)', transition: { duration: 0.4 } }} transition={{ duration: 0.2 }} layout>
                   {!isMe && <div className="chat__sender">{msg.userName} {msg.isHost ? '👑' : ''}</div>}
                   <div className="chat__text">{decrypted[msg.id] || '🔓 Decrypting...'}</div>
-                  <div className="chat__time">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                  <div className="chat__meta">
+                    <span className="chat__time">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    {msg.expiresAt && <CountdownTimer expiresAt={msg.expiresAt} />}
+                  </div>
                 </motion.div>
               );
             })}

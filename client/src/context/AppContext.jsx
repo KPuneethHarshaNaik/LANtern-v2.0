@@ -47,6 +47,7 @@ function reducer(state, action) {
     case 'REMOVE_TEXT': return { ...state, sharedTexts: state.sharedTexts.filter(t => t.id !== action.payload), receivedTexts: state.receivedTexts.filter(t => t.id !== action.payload) };
     case 'ADD_CHAT_MESSAGE': return { ...state, chatMessages: [...state.chatMessages, action.payload] };
     case 'SET_CHAT_MESSAGES': return { ...state, chatMessages: action.payload };
+    case 'EXPIRE_CHAT_MESSAGES': return { ...state, chatMessages: state.chatMessages.filter(m => !action.payload.includes(m.id)) };
     case 'SHOW_TOAST': return { ...state, toast: action.payload };
     case 'HIDE_TOAST': return { ...state, toast: null };
     case 'SET_PREVIEW': return { ...state, previewFile: action.payload };
@@ -103,6 +104,7 @@ export function AppProvider({ children }) {
     socket.on('newClientText', (text) => { if (stateRef.current.isHost) { dispatch({ type: 'ADD_RECEIVED_TEXT', payload: text }); showToast('New message received', 'success'); } });
     socket.on('textDeleted', ({ textId }) => dispatch({ type: 'REMOVE_TEXT', payload: textId }));
     socket.on('newChatMessage', (message) => dispatch({ type: 'ADD_CHAT_MESSAGE', payload: message }));
+    socket.on('chatMessagesExpired', ({ ids }) => dispatch({ type: 'EXPIRE_CHAT_MESSAGES', payload: ids }));
     return () => { socket.disconnect(); };
   }, []);
 
@@ -176,21 +178,49 @@ export function AppProvider({ children }) {
   const uploadFile = useCallback(async (file, isHost, sharedWith = 'all') => {
     const s = stateRef.current;
     try {
-      dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: { name: file.name, progress: 0 } });
+      dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: { name: file.name, progress: 0, speed: null, phase: 'encrypting' } });
       const encryptedBlob = await cryptoRef.current.encryptFile(file);
-      dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: { name: file.name, progress: 50 } });
       if (!s.isConnected) { offlineQueueRef.current.enqueue('file', { encryptedBlob, fileName: file.name, fileSize: file.size, isHost, sharedWith }); dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: null }); showToast('File queued for upload', 'info'); return; }
       const formData = new FormData();
       formData.append('file', encryptedBlob, file.name + '.enc');
       if (isHost && sharedWith !== 'all') formData.append('sharedWith', JSON.stringify(sharedWith));
       formData.append('originalName', file.name);
       formData.append('originalSize', file.size);
-      const res = await fetch(`/api/upload?isHost=${isHost}&userId=${s.user.id}`, { method: 'POST', body: formData });
-      const result = await res.json();
-      dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: { name: file.name, progress: 100 } });
-      setTimeout(() => dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: null }), 500);
-      if (result.success) { result.file.displayName = file.name; result.file.originalSize = file.size; if (isHost) dispatch({ type: 'ADD_HOST_FILE', payload: result.file }); showToast(`Uploaded: ${file.name}`, 'success'); }
-      else showToast(result.error || 'Upload failed', 'error');
+
+      // Use XHR for upload progress tracking with speed
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        let lastLoaded = 0;
+        let lastTime = Date.now();
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable) {
+            const now = Date.now();
+            const elapsed = (now - lastTime) / 1000;
+            const bytesPerSec = elapsed > 0 ? (e.loaded - lastLoaded) / elapsed : 0;
+            lastLoaded = e.loaded;
+            lastTime = now;
+            const pct = Math.round((e.loaded / e.total) * 100);
+            let speedStr = '';
+            if (bytesPerSec > 1048576) speedStr = (bytesPerSec / 1048576).toFixed(1) + ' MB/s';
+            else if (bytesPerSec > 1024) speedStr = (bytesPerSec / 1024).toFixed(0) + ' KB/s';
+            else if (bytesPerSec > 0) speedStr = Math.round(bytesPerSec) + ' B/s';
+            dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: { name: file.name, progress: pct, speed: speedStr, phase: 'uploading' } });
+          }
+        });
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try { resolve(JSON.parse(xhr.responseText)); } catch { resolve({}); }
+          } else { reject(new Error('Upload failed')); }
+        };
+        xhr.onerror = () => reject(new Error('Network error'));
+        xhr.open('POST', `/api/upload?isHost=${isHost}&userId=${s.user.id}`);
+        xhr.send(formData);
+      }).then((result) => {
+        dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: { name: file.name, progress: 100, speed: null, phase: 'done' } });
+        setTimeout(() => dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: null }), 800);
+        if (result.success) { result.file.displayName = file.name; result.file.originalSize = file.size; if (isHost) dispatch({ type: 'ADD_HOST_FILE', payload: result.file }); showToast(`Uploaded: ${file.name}`, 'success'); }
+        else showToast(result.error || 'Upload failed', 'error');
+      });
     } catch (e) { dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: null }); showToast('Upload failed: ' + e.message, 'error'); }
   }, [showToast]);
 

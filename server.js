@@ -7,6 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const os = require('os');
+const dgram = require('dgram');
 const archiver = require('archiver');
 
 // Generate self-signed certificate for HTTPS (required for Web Crypto API over network)
@@ -585,7 +586,8 @@ io.on('connection', (socket) => {
             userName: user.name,
             isHost: user.isHost,
             content: data.content, // Already encrypted
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 60 * 1000).toISOString() // Self-destruct after 1 minute
         };
 
         chatMessages.push(message);
@@ -681,6 +683,69 @@ process.on('uncaughtException', (err) => {
 
 process.on('unhandledRejection', (reason, promise) => {
     console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+// Chat message auto-cleanup (self-destruct after 1 minute)
+setInterval(() => {
+    const now = Date.now();
+    const expiredIds = [];
+    for (let i = chatMessages.length - 1; i >= 0; i--) {
+        if (chatMessages[i].expiresAt && new Date(chatMessages[i].expiresAt).getTime() <= now) {
+            expiredIds.push(chatMessages[i].id);
+            chatMessages.splice(i, 1);
+        }
+    }
+    if (expiredIds.length > 0) {
+        io.emit('chatMessagesExpired', { ids: expiredIds });
+    }
+}, 5000); // Check every 5 seconds
+
+// UDP Discovery Broadcast
+const DISCOVERY_PORT = 41234;
+let discoveryServer;
+try {
+    discoveryServer = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+    discoveryServer.on('error', (err) => {
+        console.log('Discovery broadcast unavailable:', err.message);
+        discoveryServer.close();
+    });
+    discoveryServer.bind(DISCOVERY_PORT, () => {
+        discoveryServer.setBroadcast(true);
+        console.log(`Discovery listening on UDP port ${DISCOVERY_PORT}`);
+    });
+    // Respond to discovery probes
+    discoveryServer.on('message', (msg, rinfo) => {
+        try {
+            const data = JSON.parse(msg.toString());
+            if (data.type === 'LANTERN_DISCOVER') {
+                const hasSession = !!sessionPassword;
+                const hostUser = Array.from(connectedUsers.values()).find(u => u.isHost);
+                const response = JSON.stringify({
+                    type: 'LANTERN_ANNOUNCE',
+                    name: hostUser ? hostUser.name : 'LANtern',
+                    port: PORT,
+                    hasSession,
+                    userCount: connectedUsers.size,
+                    version: '2.0.0'
+                });
+                discoveryServer.send(response, rinfo.port, rinfo.address);
+            }
+        } catch (e) { /* ignore malformed packets */ }
+    });
+} catch (e) {
+    console.log('UDP Discovery not available:', e.message);
+}
+
+// Discovery endpoint — clients can also poll this via HTTP
+app.get('/api/discover', (req, res) => {
+    const hasSession = !!sessionPassword;
+    const hostUser = Array.from(connectedUsers.values()).find(u => u.isHost);
+    res.json({
+        name: hostUser ? hostUser.name : null,
+        hasSession,
+        userCount: connectedUsers.size,
+        port: PORT
+    });
 });
 
 // Start server

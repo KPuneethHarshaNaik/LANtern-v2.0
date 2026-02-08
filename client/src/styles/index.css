@@ -106,6 +106,16 @@ img, video, audio { max-width: 100%; display: block; }
 .landing__info { display: flex; justify-content: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
 .landing__info-item { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--text-muted); }
 
+/* Landing: Discovered Session */
+.landing__discovered { overflow: hidden; }
+.landing__discovered-card { display: flex; align-items: center; gap: 12px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 4px; }
+.landing__discovered-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); flex-shrink: 0; animation: pulse-glow 2s ease-in-out infinite; }
+@keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 4px var(--success); } 50% { box-shadow: 0 0 14px var(--success), 0 0 24px rgba(16, 185, 129, 0.3); } }
+.landing__discovered-info { display: flex; flex-direction: column; gap: 2px; }
+.landing__discovered-label { font-size: 0.72rem; color: var(--success); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.landing__discovered-host { font-size: 0.82rem; color: var(--text-primary); }
+.landing__discovered-users { font-size: 0.72rem; color: var(--text-muted); }
+
 /* Landing: Network URL */
 .landing__network { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); }
 .landing__network-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -216,6 +226,13 @@ img, video, audio { max-width: 100%; display: block; }
 .chat__sender { font-size: 0.75rem; font-weight: 600; color: var(--accent-hover); margin-bottom: 4px; }
 .chat__text { font-size: 0.9rem; line-height: 1.5; }
 .chat__time { font-size: 0.65rem; color: var(--text-muted); margin-top: 4px; text-align: right; }
+.chat__meta { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.chat__countdown { display: flex; align-items: center; gap: 5px; }
+.chat__countdown-bar { width: 32px; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.chat__countdown-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 1s linear; }
+.chat__countdown-text { font-size: 0.6rem; color: var(--text-muted); font-family: 'SF Mono', 'Fira Code', monospace; white-space: nowrap; }
+.chat__countdown--urgent .chat__countdown-fill { background: var(--error); }
+.chat__countdown--urgent .chat__countdown-text { color: var(--error); font-weight: 600; }
 .chat__empty { text-align: center; padding: 60px 20px; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .chat__empty span { font-size: 3rem; }
 
@@ -248,6 +265,8 @@ img, video, audio { max-width: 100%; display: block; }
 
 .files__progress { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 18px; }
 .files__progress-info { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; }
+.files__progress-stats { display: flex; align-items: center; gap: 10px; }
+.files__progress-speed { color: var(--accent); font-weight: 600; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.75rem; background: var(--accent-soft); padding: 2px 8px; border-radius: 8px; }
 .files__progress-bar { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
 .files__progress-fill { height: 100%; background: linear-gradient(90deg, #a855f7, #7c3aed); border-radius: 2px; }
 
