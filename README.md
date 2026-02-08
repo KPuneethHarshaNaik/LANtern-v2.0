@@ -1,139 +1,187 @@
-# 🏮 LANtern - LAN File Sharing Application
+<p align="center">
+  <img src="https://em-content.zobj.net/source/apple/391/red-paper-lantern_1f3ee.png" width="80" />
+</p>
 
-A web-based file sharing application designed for offline/local networks. Perfect for college WiFi environments where internet access is restricted but local network communication is available.
+<h1 align="center">LANtern v2.0</h1>
+
+<p align="center">
+  <strong>Encrypted file sharing over your local network — no internet needed.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-2.0.0-a855f7?style=flat-square" />
+  <img src="https://img.shields.io/badge/node-%3E%3D14-339933?style=flat-square&logo=nodedotjs&logoColor=white" />
+  <img src="https://img.shields.io/badge/react-18.2-61dafb?style=flat-square&logo=react&logoColor=white" />
+  <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" />
+</p>
+
+---
+
+## What is LANtern?
+
+LANtern is a **zero-internet**, **end-to-end encrypted** file and message sharing app that runs entirely on your local WiFi. One person hosts a session, others join with a password — and everything stays on the network.
+
+Built for college labs, office LANs, or anywhere you need fast, private sharing without uploading to the cloud.
+
+---
 
 ## ✨ Features
 
-- **Host-Client Architecture**: One host can manage and share files with multiple clients
-- **Selective Sharing**: Host can share files with everyone or selected users
-- **Client Uploads**: Clients can send files to the host (not to other clients)
-- **Real-time Updates**: Instant notifications using Socket.IO
-- **25MB File Limit**: Built-in file size restriction
-- **No Internet Required**: Works entirely on local network
-- **Modern UI**: Clean, responsive dark-themed interface
+| | Feature | Description |
+|---|---|---|
+| 🔒 | **E2E Encryption** | AES-256-GCM encryption on all files, chats, and messages |
+| 📡 | **LAN Only** | No internet, no cloud — data never leaves your network |
+| 👑 | **Host / Client** | One host controls the session; clients join with a password |
+| 💬 | **Encrypted Chat** | Real-time group chat with automatic decryption |
+| ✉️ | **Text Messages** | Share encrypted text snippets with everyone or select users |
+| 📁 | **File Sharing** | Drag & drop uploads up to 25 MB, with preview support |
+| 📥 | **Batch Download** | Download all shared files as a ZIP |
+| 🚫 | **Kick & Block** | Host can remove or permanently block users |
+| ⚡ | **Real-time** | Instant updates via WebSockets (Socket.IO) |
+| 📱 | **Responsive** | Works on phones, tablets, and desktops |
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v14 or higher)
-- npm (comes with Node.js)
+- [Node.js](https://nodejs.org/) v14+
 
-### Installation
-
-1. **Navigate to the project folder**
-   ```bash
-   cd LANtern
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start the server**
-   ```bash
-   npm start
-   ```
-
-4. **Access the application**
-   - Open your browser and go to `http://localhost:3000`
-   - The server will display the network IP address that others can use to connect
-
-### For Development (with auto-reload)
+### Setup
 
 ```bash
-npm run dev
+# Clone the repo
+git clone https://github.com/KPuneethHarshaNaik/LANtern-v2.0.git
+cd LANtern-v2.0
+
+# Install server dependencies
+npm install
+
+# Install & build the React client
+cd client
+npm install
+npm run build
+cd ..
+
+# Start
+npm start
 ```
 
-## 📖 How to Use
+Open the URL shown in the terminal:
 
-### As Host
+```
+🏮 LANtern - LAN File Sharing
 
-1. Open the application in your browser
-2. Enter your name and click **"Host a Session"**
-3. Share the network URL (shown in terminal) with others
-4. Upload files and choose to share with:
-   - **Everyone**: All connected users can download
-   - **Selected Users**: Only chosen users can download
-5. View files received from clients in the "Received Files" section
+Server running on port 3000
 
-### As Guest (Client)
+  Local:    http://localhost:3000
+  Network:  http://192.168.x.x:3000    ← share this with others
+```
 
-1. Open the network URL shared by the host
-2. Enter your name and click **"Join as Guest"**
-3. Download files shared by the host
-4. Upload files to send to the host (max 25MB)
+---
 
-## 🌐 Network Setup
+## 📖 Usage
 
-When you start the server, it will display:
-- Local URL: `http://localhost:3000`
-- Network URL: `http://<your-ip>:3000`
+### Hosting a Session
 
-Share the **Network URL** with others on the same WiFi/LAN to let them connect.
+1. Select **Host** on the login screen
+2. Enter your name, a session password, and the host key
+3. Share the **network address** shown on screen with others
+
+### Joining a Session
+
+1. Open the network URL on any device connected to the same WiFi
+2. Select **Client**, enter your name and the session password
+3. You're in — start chatting, sharing files, and sending messages
+
+---
+
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Server** | Node.js, Express, Socket.IO |
+| **Client** | React 18, Vite 5, Framer Motion 11 |
+| **Animations** | GSAP, Framer Motion |
+| **Encryption** | Web Crypto API + pure-JS AES-256-GCM fallback |
+| **Styling** | Pure CSS — no frameworks |
+
+---
 
 ## 📁 Project Structure
 
 ```
 LANtern/
-├── server.js           # Express server with Socket.IO
-├── package.json        # Project dependencies
-├── public/
-│   ├── index.html      # Main HTML file
-│   ├── styles.css      # Styling
-│   └── app.js          # Client-side JavaScript
-├── uploads/
-│   ├── host-files/     # Files uploaded by host
-│   └── client-files/   # Files uploaded by clients
-└── README.md
+├── server.js              # Express + Socket.IO backend
+├── package.json
+├── client/                # React frontend (Vite)
+│   ├── src/
+│   │   ├── components/    # Dashboard, Landing, sections, UI
+│   │   ├── context/       # AppContext (state, socket, crypto)
+│   │   ├── utils/         # Encryption helpers, offline queue
+│   │   └── styles/        # Pure CSS theme
+│   └── dist/              # Production build (served by Express)
+└── uploads/               # Encrypted file storage (auto-created)
+    ├── host-files/
+    └── client-files/
 ```
-
-## 🔒 Security Notes
-
-- This application is designed for **trusted local networks only**
-- Files are stored on the server's filesystem
-- No authentication system (relies on network trust)
-- For production use, consider adding authentication
-
-## 🛠️ Configuration
-
-You can modify the following in `server.js`:
-
-```javascript
-const PORT = process.env.PORT || 3000;  // Change port
-const MAX_FILE_SIZE = 25 * 1024 * 1024; // Change file size limit (in bytes)
-```
-
-## 📝 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/upload` | Upload a file |
-| GET | `/api/files` | Get available files |
-| GET | `/api/download/:fileId` | Download a file |
-| DELETE | `/api/files/:fileId` | Delete a file (host only) |
-| GET | `/api/users` | Get connected users |
-
-## 🔧 Troubleshooting
-
-### Others can't connect?
-- Make sure everyone is on the same WiFi network
-- Check if firewall is blocking port 3000
-- Try using the IP address instead of hostname
-
-### File upload fails?
-- Check if file size is under 25MB
-- Ensure the uploads folder has write permissions
-
-### Server won't start?
-- Make sure port 3000 is not in use
-- Run `npm install` to ensure all dependencies are installed
-
-## 📄 License
-
-MIT License - Feel free to use and modify!
 
 ---
 
-Made with ❤️ for offline file sharing
+## 🔐 Security
+
+- **AES-256-GCM** encryption for all data in transit
+- **Web Crypto API** used when available (HTTPS / localhost)
+- **Pure-JS fallback** for HTTP connections on LAN
+- Files stored encrypted on disk — unreadable without the session key
+- No data leaves the network — ever
+
+---
+
+## ⚙️ Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Server port |
+| `HOST_KEY` | — | Secret key required to host a session |
+| `MAX_FILE_SIZE` | `25 MB` | Maximum upload size per file |
+
+Set via environment variables or edit directly in `server.js`.
+
+---
+
+## What's New in v2.0
+
+- ⚛️ Complete **React 18** rewrite (was vanilla JS)
+- 🎨 **Dark glass-morphism** UI with purple accents
+- 🔮 **MagicBento** spotlight & glow effects across the entire app
+- 🖥️ **macOS-style Dock** navigation
+- 📂 **Animated Folder** component in the upload dropzone
+- 🧲 **MagnetLines** background on the login page
+- 📡 **Network address** visible in the UI with one-click copy
+- 🔒 **Pure-JS AES fallback** — encryption works over HTTP too
+- 📦 **Offline queue** — actions are queued when connection drops
+- ⚡ Built with **Vite 5** for instant dev builds
+
+---
+
+## 🔧 Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Others can't connect | Make sure everyone is on the same WiFi. Check if firewall blocks port 3000. |
+| File upload fails | Check file is under 25 MB. Ensure `uploads/` folder is writable. |
+| Server won't start | Make sure port 3000 is free. Run `npm install` first. |
+
+---
+
+## 📄 License
+
+MIT — do whatever you want with it.
+
+---
+
+<p align="center">
+  Made with ☕ by <a href="https://github.com/KPuneethHarshaNaik">Puneeth</a>
+</p>

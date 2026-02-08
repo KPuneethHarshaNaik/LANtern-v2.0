@@ -103,8 +103,11 @@ const chatMessages = []; // Array of chat messages
 let hostSocketId = null;
 let sessionPassword = null; // Password for the session
 
-// Middleware
-app.use(express.static(path.join(__dirname, 'public')));
+// Middleware - Serve React build if it exists, otherwise fall back to public/
+const clientDistPath = path.join(__dirname, 'client', 'dist');
+const publicPath = path.join(__dirname, 'public');
+const staticPath = fs.existsSync(clientDistPath) ? clientDistPath : publicPath;
+app.use(express.static(staticPath));
 app.use(express.json());
 
 // Multer configuration for file uploads
@@ -144,6 +147,16 @@ function getLocalIPs() {
 }
 
 // API Routes
+
+// Network info for frontend
+app.get('/api/network-info', (req, res) => {
+    const ips = getLocalIPs();
+    res.json({
+        port: PORT,
+        addresses: ips.map(ip => `http://${ip}:${PORT}`),
+        local: `http://localhost:${PORT}`
+    });
+});
 
 // Upload file (host or client)
 app.post('/api/upload', upload.single('file'), (req, res) => {
@@ -636,6 +649,16 @@ io.on('connection', (socket) => {
         blockedUsers.delete(ip);
         console.log(`User unblocked`);
     });
+});
+
+// Catch-all: serve React index.html for client-side routing
+app.get('*', (req, res) => {
+    const indexPath = path.join(staticPath, 'index.html');
+    if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+    } else {
+        res.status(404).send('Not found');
+    }
 });
 
 // Error handling for multer
