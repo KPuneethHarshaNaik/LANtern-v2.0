@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com;" />
+  <title>LANtern — Control Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ─── Header ─── -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo-emoji">🏮</span>
+      <h1 class="logo-text">LANtern</h1>
+      <span class="version-badge">v2.0</span>
+    </div>
+    <div class="header-right">
+      <div class="status-chip" id="statusChip">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-label" id="statusLabel">Stopped</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── Main Content ─── -->
+  <main class="main">
+    <!-- ─── Hero Card ─── -->
+    <section class="hero-card" id="heroCard">
+      <div class="hero-content">
+        <p class="hero-subtitle">Encrypted LAN File Sharing</p>
+        <button class="btn-primary" id="toggleBtn">
+          <span class="btn-icon" id="btnIcon">▶</span>
+          <span id="btnText">Start Server</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ─── Network Info (visible when running) ─── -->
+    <section class="network-card hidden" id="networkCard">
+      <h2 class="card-title">
+        <span class="card-icon">📡</span>
+        Network Access
+      </h2>
+      <div class="url-list" id="urlList">
+        <!-- URLs injected here -->
+      </div>
+      <div class="qr-section" id="qrSection">
+        <canvas id="qrCanvas"></canvas>
+        <p class="qr-hint">Scan with your phone to join</p>
+      </div>
+    </section>
+
+    <!-- ─── Log Console ─── -->
+    <section class="log-card">
+      <div class="log-header">
+        <h2 class="card-title">
+          <span class="card-icon">📋</span>
+          Server Logs
+        </h2>
+        <button class="btn-ghost" id="clearLogsBtn" title="Clear logs">✕ Clear</button>
+      </div>
+      <div class="log-console" id="logConsole">
+        <p class="log-placeholder">Server logs will appear here…</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

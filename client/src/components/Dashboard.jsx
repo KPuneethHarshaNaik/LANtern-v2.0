@@ -8,6 +8,7 @@ import Community from './sections/Community';
 import Chat from './sections/Chat';
 import Files from './sections/Files';
 import Messages from './sections/Messages';
+import AiDrawer from './ui/AiDrawer';
 
 const sections = { home: Home, community: Community, chat: Chat, files: Files, messages: Messages };
 
@@ -97,6 +98,9 @@ export default function Dashboard() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* AI floating drawer */}
+      <AiDrawer />
 
       {/* Bottom dock */}
       <Dock

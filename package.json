@@ -2,10 +2,13 @@
   "name": "lantern",
   "version": "2.0.0",
   "description": "Encrypted LAN file sharing — no internet needed",
-  "main": "server.js",
+  "main": "electron-main.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "electron:dev": "electron .",
+    "electron:build": "electron-builder --win",
+    "electron:pack": "electron-builder --win --dir"
   },
   "dependencies": {
     "archiver": "^7.0.1",
@@ -16,6 +19,53 @@
     "uuid": "^9.0.0"
   },
   "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0",
     "nodemon": "^3.0.1"
+  },
+  "build": {
+    "appId": "com.lantern.app",
+    "productName": "LANtern",
+    "asar": false,
+    "files": [
+      "electron-main.js",
+      "electron-ui/**/*",
+      "server.js",
+      "public/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "client/dist",
+        "to": "client/dist",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "certs",
+        "to": "certs",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false
+    },
+    "portable": {
+      "artifactName": "LANtern-Portable.exe"
+    }
   }
 }

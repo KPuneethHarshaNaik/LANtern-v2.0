@@ -736,6 +736,77 @@ try {
     console.log('UDP Discovery not available:', e.message);
 }
 
+// ================================================================
+// Ollama AI Integration (runs locally for offline AI)
+// ================================================================
+const OLLAMA_BASE = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
+
+// List available Ollama models
+app.get('/api/ollama/models', async (req, res) => {
+    try {
+        const response = await fetch(`${OLLAMA_BASE}/api/tags`);
+        if (!response.ok) throw new Error('Ollama not reachable');
+        const data = await response.json();
+        res.json({ models: data.models || [] });
+    } catch (err) {
+        res.status(503).json({ error: 'Ollama is not running. Start it with: ollama serve', details: err.message });
+    }
+});
+
+// Chat with Ollama (streaming proxy)
+app.post('/api/ollama/chat', async (req, res) => {
+    try {
+        const { model, messages, stream } = req.body;
+        if (!model || !messages) {
+            return res.status(400).json({ error: 'model and messages are required' });
+        }
+
+        const response = await fetch(`${OLLAMA_BASE}/api/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model, messages, stream: stream !== false }),
+        });
+
+        if (!response.ok) {
+            const errText = await response.text();
+            return res.status(response.status).json({ error: errText });
+        }
+
+        if (stream !== false) {
+            // Stream the response
+            res.setHeader('Content-Type', 'text/event-stream');
+            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Connection', 'keep-alive');
+            response.body.pipe(res);
+        } else {
+            const data = await response.json();
+            res.json(data);
+        }
+    } catch (err) {
+        res.status(503).json({ error: 'Ollama is not running. Start it with: ollama serve', details: err.message });
+    }
+});
+
+// Pull a model from Ollama
+app.post('/api/ollama/pull', async (req, res) => {
+    try {
+        const { model } = req.body;
+        if (!model) return res.status(400).json({ error: 'model name required' });
+
+        const response = await fetch(`${OLLAMA_BASE}/api/pull`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: model, stream: false }),
+        });
+
+        if (!response.ok) throw new Error(await response.text());
+        const data = await response.json();
+        res.json({ success: true, ...data });
+    } catch (err) {
+        res.status(503).json({ error: 'Failed to pull model', details: err.message });
+    }
+});
+
 // Discovery endpoint — clients can also poll this via HTTP
 app.get('/api/discover', (req, res) => {
     const hasSession = !!sessionPassword;
